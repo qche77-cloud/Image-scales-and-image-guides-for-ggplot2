@@ -1,0 +1,24 @@
+Package: ggimageguide
+Type: Package
+Title: Image Scales, Image Legends, and Image Axis Guides for ggplot2
+Version: 0.0.1
+Authors@R: person("Qike", "Chen", role = c("aut", "cre"), email = "qche603@aucklanduni.ac.nz")
+Description: Experimental ggplot2 extension for mapping discrete data values to images and drawing image-based guides. It provides manual, discrete, identity, and special image scales, guide_image() for image legends, and guide_axis_image() for image-based discrete axis guides.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Depends:
+    R (>= 4.1.0)
+Imports:
+    ggplot2,
+    grid,
+    gtable,
+    png
+Suggests:
+    ggimage,
+    dplyr,
+    scales,
+    rmarkdown,
+    knitr
+VignetteBuilder: knitr

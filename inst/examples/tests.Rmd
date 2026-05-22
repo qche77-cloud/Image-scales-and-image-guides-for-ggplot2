@@ -1,0 +1,571 @@
+---
+title: "ggimageguide examples"
+author: "Qike"
+output: html_document
+---
+
+```{r setup}
+library(ggplot2)
+library(ggimage)
+library(dplyr)
+library(scales)
+library(ggimageguide)
+```
+
+## Data
+
+```{r}
+df <- mtcars
+
+df$am <- factor(df$am, levels = c(0, 1))
+
+am_labels <- c(
+  "0" = "Automatic",
+  "1" = "Manual"
+)
+
+am_cols <- c(
+  "0" = "#e9bcbc",
+  "1" = "#b88952"
+)
+
+am_icons <- c(
+  "0" = icon_path("am", "auto.png"),
+  "1" = icon_path("am", "manual.png")
+)
+
+missing_am_icons <- am_icons[!file.exists(am_icons)]
+
+if (length(missing_am_icons) > 0) {
+  warning("Missing am icon(s): ", paste(missing_am_icons, collapse = ", "))
+}
+```
+
+## test 1: image geom with manual image scale
+
+This is the main image-aesthetic example: the data value `am` is mapped to an image by `scale_image_manual()`.
+
+```{r}
+p_manual_image <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = am_icons,
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_manual_image)
+
+p_manual_image <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = am_icons,
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(position = "right")
+  ) +
+  theme_minimal()
+
+print(p_manual_image)
+
+p_manual_image <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = am_icons,
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(position = "left")
+  ) +
+  theme_minimal()
+
+print(p_manual_image)
+
+p_manual_image <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = am_icons,
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(position = "top")
+  ) +
+  theme_minimal()
+
+print(p_manual_image)
+```
+
+## test 2: point plot with combined image guide with point symbol + image + text
+
+```{r}
+p_colour_image_guide <- ggplot(df, aes(disp, mpg)) +
+  geom_point(aes(colour = am), size = 3) +
+  scale_colour_manual(
+    values = am_cols,
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(
+      images = am_icons,
+      show_text = TRUE,
+      position = "bottom"
+    )
+  ) +
+  theme_minimal()
+
+print(p_colour_image_guide)
+
+p_colour_image_guide_1 <- ggplot(df, aes(disp, mpg)) +
+  geom_point(aes(colour = am), size = 3) +
+  scale_colour_manual(
+    values = am_cols,
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(
+      images = am_icons,
+      show_text = FALSE,
+      position = "bottom"
+    )
+  ) +
+  theme_minimal()
+
+print(p_colour_image_guide_1)
+```
+
+## test 3: unnamed versus named values
+
+Both examples can work, but named values are safer because they explicitly match data values to images.
+
+```{r}
+df_unnamed <- df
+df_unnamed$am <- factor(df_unnamed$am, levels = c("1", "0"))
+
+# Unnamed values:
+# this may work, but the mapping depends on scale order.
+p_unnamed_values <- ggplot(df_unnamed, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = unname(am_icons),
+    labels = am_labels,
+    name = "Unnamed values",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_unnamed_values)
+
+# Named values:
+# safer because names explicitly match data values.
+p_named_values <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = am_icons,
+    labels = am_labels,
+    name = "Named values",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_named_values)
+```
+
+## test 4: image aesthetic in ggplot() versus geom_image()
+
+Both can work technically, but putting `image` inside `geom_image()` is clearer because `image` is mainly an aesthetic of image geoms.
+
+```{r}
+# Image aesthetic in ggplot(): works, but less specific.
+p_global_image_aes <- ggplot(df, aes(disp, mpg, image = am)) +
+  geom_image(size = 0.06) +
+  scale_image_manual(
+    values = am_icons,
+    labels = am_labels,
+    name = "Global aes",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_global_image_aes)
+
+# Image aesthetic in geom_image(): preferred.
+p_geom_image_aes <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = am_icons,
+    labels = am_labels,
+    name = "Geom aes",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_geom_image_aes)
+```
+
+## test 5: identity image scale
+
+Here the data already stores image values, so the scale should not transform them. The guide needs labels because file names are usually not good guide labels.
+
+```{r}
+df_identity <- df %>%
+  mutate(
+    am_image = am_icons[as.character(am)]
+  )
+
+p_identity_no_guide <- ggplot(df_identity, aes(disp, mpg)) +
+  geom_image(aes(image = am_image), size = 0.06) +
+  scale_image_identity() +
+  theme_minimal()
+
+print(p_identity_no_guide)
+
+# If we only ask for guide_image(), the guide can be requested, but the labels
+# will usually be the raw file paths. This is useful for testing the identity
+# scale mechanism.
+p_identity_with_guide <- ggplot(df_identity, aes(disp, mpg)) +
+  geom_image(aes(image = am_image), size = 0.06) +
+  scale_image_identity(guide = guide_image(position = "bottom")) +
+  labs(image = "Transmission") +
+  theme_minimal()
+
+print(p_identity_with_guide)
+
+# A cleaner user-facing identity-scale example: provide breaks and labels so the
+# guide shows meaningful text instead of file paths.
+p_identity_with_breaks <- ggplot(df_identity, aes(disp, mpg)) +
+  geom_image(aes(image = am_image), size = 0.06) +
+  scale_image_identity(
+    breaks = unname(am_icons),
+    labels = unname(am_labels),
+    guide = guide_image(position = "bottom")
+  ) +
+  labs(image = "Transmission") +
+  theme_minimal()
+
+print(p_identity_with_breaks)
+```
+
+## test 6: default discrete image scale
+
+This example needs a folder such as `icons/default/` containing neutral images, for example circle, triangle, square, star, diamond.
+
+```{r}
+p_discrete_image <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_discrete(
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_discrete_image)
+
+p_discrete_image_values <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_discrete(
+    values = c(
+              "0" = icon_path("default", "03_triangle.png"),
+              "1" = icon_path("default", "04_diamond.png")
+            ),
+    labels = am_labels,
+    name = "Transmission",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_discrete_image_values)
+
+# scale_image_discrete() with numeric icon positions
+p_discrete_numeric <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_discrete(
+    values = c(
+      "0" = 5,
+      "1" = 2
+    ),
+    name = "Transmission",
+    labels = am_labels,
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_discrete_numeric)
+
+
+# scale_image_discrete() with icon names
+p_discrete_names <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_discrete(
+    values = c(
+      "0" = "triangle",
+      "1" = "circle"
+    ),
+    name = "Transmission",
+    labels = am_labels,
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_discrete_names)
+```
+
+## test 7: special image scale
+
+This is just a palette-style example. It needs actual image files inside `icons/pokemon/`.
+
+```{r}
+p_pokemon <- ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_pokemon(name = "Transmission") +
+  theme_minimal()
+
+print(p_pokemon)
+```
+
+```{r}
+p_transport_mtcars <- ggplot(mtcars) +
+  geom_image(aes(disp, mpg, image = factor(am)), size = 0.06) +
+  scale_image_transport(labels = am_labels) +
+  theme_minimal()
+
+print(p_transport_mtcars)
+```
+
+```{r}
+df_transport <- data.frame(
+  x = 1:5,
+  y = 1:5,
+  mode = c("bicycle", "train", "airplane", "car", "bus")
+)
+
+p_transport <- ggplot(df_transport, aes(x, y)) +
+  geom_image(aes(image = mode), size = 0.08) +
+  scale_image_transport(
+    name = "Transport"
+  ) +
+  theme_minimal()
+
+print(p_transport)
+```
+
+```{r}
+# scale_image_transport() with selected transport icon names
+p_transport_names <- ggplot(df_transport, aes(x, y)) +
+  geom_image(aes(image = mode), size = 0.08) +
+  scale_image_transport(
+    values = c(
+      "bicycle" = "bicycle",
+      "car" = "car",
+      "train" = "train"
+    ),
+    name = "Transport",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_transport_names)
+
+# scale_image_transport() with numeric icon positions
+p_transport_numeric <- ggplot(df_transport, aes(x, y)) +
+  geom_image(aes(image = mode), size = 0.08) +
+  scale_image_transport(
+    values = c(
+      "bicycle" = 1,
+      "car" = 4,
+      "train" = 2
+    ),
+    name = "Transport",
+    guide = guide_image(position = "bottom")
+  ) +
+  theme_minimal()
+
+print(p_transport_numeric)
+
+# Colour comparison:
+# scale_colour_manual() does not automatically continue the default colour
+# palette for unspecified data values.
+# The unspecified values, "airplane" and "bus", are still drawn, but they are
+# treated as missing colour values and displayed using the scale's na.value
+# colour. They are not assigned distinct default colours and do not appear as
+# normal legend entries.
+p_colour_partial <- ggplot(df_transport, aes(x, y)) +
+  geom_point(aes(colour = mode), size = 2) +
+  scale_colour_manual(
+    values = c(
+      "bicycle" = "red",
+      "car" = "blue",
+      "train" = "green"
+    ),
+    name = "Transport"
+  ) +
+  theme_minimal()
+
+print(p_colour_partial)
+```
+
+## test 8: bar plot using image guide
+
+This example shows that `guide_image()` can be used directly inside 
+`scale_fill_manual()` for a non-image geom. No hidden image layer is needed.
+The visible plot is still a bar plot, but the fill guide is drawn with fixed-size
+colour swatches, images, and labels. The colour swatches are inferred from the
+trained fill key, so users do not need to pass `colours` or `key_symbol`.
+
+```{r}
+crops <- c("Corn", "Soybeans", "Barley", "Oats", "Wheat", "Cotton", "Peanuts")
+sources <- c("Dairy cow", "Beef cow", "Hogs", "Other", "Poultry")
+
+source_colors <- c(
+  "Dairy cow" = "#a8bfdc",
+  "Beef cow"  = "#6f5c4f",
+  "Hogs"      = "#e9bcbc",
+  "Other"     = "#4ea64b",
+  "Poultry"   = "#eda977"
+)
+
+icons_sources <- c(
+  "Dairy cow" = icon_path("animal", "Dairy_cow.png"),
+  "Beef cow"  = icon_path("animal", "Beef_cow.png"),
+  "Hogs"      = icon_path("animal", "hog.png"),
+  "Other"     = icon_path("animal", "other.png"),
+  "Poultry"   = icon_path("animal", "poultry.png")
+)
+
+data_bar <- expand.grid(Crop = crops, Source = sources) %>%
+  group_by(Crop) %>%
+  mutate(
+    Percent = runif(n(), 0, 1),
+    Percent = Percent / sum(Percent) * 100
+  ) %>%
+  ungroup()
+
+p_manual_bar <- ggplot(data_bar, aes(Crop, Percent / 100)) +
+  geom_bar(
+    aes(fill = Source),
+    stat = "identity",
+    position = "fill",
+    width = 0.5
+  ) +
+  scale_fill_manual(
+    values = source_colors,
+    name = "Source",
+    guide = guide_image(
+      images = icons_sources,
+      show_text = TRUE,
+      position = "bottom"
+    )
+  ) +
+  scale_y_continuous(labels = scales::percent) +
+  theme_minimal()
+
+print(p_manual_bar)
+
+df_weather_month <- data.frame(
+  weather = c("sunny", "rainy", "cloudy", "snow", "wind", "thunder"),
+  count   = c(12, 8, 5, 2, 2, 1)
+)
+
+weather_cols <- c(
+  "cloudy"  = "#7F8C8D",
+  "rainy"   = "#2E86C1",
+  "snow"    = "#85C1E9",
+  "sunny"   = "#FDB813",
+  "thunder" = "#566573",
+  "wind"    = "#5DADE2"
+)
+
+weather_icons <- c(
+  "cloudy"  = icon_path("weather", "cloudy.png"),
+  "rainy"   = icon_path("weather", "rainy.png"),
+  "snow"    = icon_path("weather", "snowflake.png"),
+  "sunny"   = icon_path("weather", "sun.png"),
+  "thunder" = icon_path("weather", "thunder.png"),
+  "wind"    = icon_path("weather", "wind.png")
+)
+
+weather_labs <- c(
+  "cloudy"  = "Cloudy",
+  "rainy"   = "Rainy",
+  "snow"    = "Snow",
+  "sunny"   = "Sunny",
+  "thunder" = "Thunder",
+  "wind"    = "Wind"
+)
+
+p_weather_bar <- ggplot(df_weather_month, aes(x = weather, y = count)) +
+  geom_col(
+    aes(fill = weather),
+    width = 0.6,
+    colour = "white"
+  ) +
+  scale_fill_manual(
+    values = weather_cols,
+    labels = weather_labs,
+    name = "Weather",
+    guide = guide_image(
+      images = weather_icons,
+      show_text = TRUE,
+      position = "bottom"
+    )
+  ) +
+  theme_minimal()
+
+print(p_weather_bar)
+```
+
+
+## test 9: image axis guide
+## This is a manual image-axis example. The axis guide receives a named
+## vector of image paths and uses it to replace discrete axis labels.
+```{r}
+p_axis_x_image_only <- ggplot(df, aes(x = am)) +
+  geom_bar() +
+  scale_x_discrete(
+    labels = am_labels,
+    guide = guide_axis_image(
+      images = am_icons,
+      show_text = FALSE
+    )
+  ) +
+  theme_minimal()
+
+print(p_axis_x_image_only)
+
+p_axis_x_image_text <- ggplot(df, aes(x = am)) +
+  geom_bar() +
+  scale_x_discrete(
+    labels = am_labels,
+    guide = guide_axis_image(
+      images = am_icons,
+      show_text = TRUE
+    )
+  ) +
+  theme_minimal()
+
+print(p_axis_x_image_text)
+
+p_axis_y_image_only <- ggplot(df, aes(y = am)) +
+  geom_bar() +
+  scale_y_discrete(
+    labels = am_labels,
+    guide = guide_axis_image(
+      images = am_icons,
+      show_text = FALSE
+    )
+  ) +
+  theme_minimal()
+
+print(p_axis_y_image_only)
+
+p_axis_y_image_text <- ggplot(df, aes(y = am)) +
+  geom_bar() +
+  scale_y_discrete(
+    labels = am_labels,
+    guide = guide_axis_image(
+      images = am_icons,
+      show_text = TRUE
+    )
+  ) +
+  theme_minimal()
+
+print(p_axis_y_image_text)
+```

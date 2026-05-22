@@ -1,0 +1,358 @@
+---
+title: "test_version1"
+author: "Qike"
+date: "2026-05-21"
+output: html_document
+---
+
+```{r setup, message=FALSE, warning=FALSE}
+library(ggplot2)
+library(ggimage)
+library(ggimageguide)
+
+df <- mtcars
+df$am <- as.character(df$am)
+```
+
+# New one: scale_image_manual(path = ...)
+
+This section tests the new path-based manual scale. The folder itself acts like an image palette.
+
+## 3.1 Use all icons from a folder
+
+```{r}
+vegetable_path <- "D:/Desktop/project/week10/ggimageguide_package/ggimageguide/inst/icons/vegetable"
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    path = vegetable_path
+  )
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    path = vegetable_path,
+    values = c("0" = 2, "1" = 1)
+  )
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    path = vegetable_path,
+    values = c(2,1)
+  )
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    path = vegetable_path,
+    values = c(3,4)
+  )
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    path = vegetable_path,
+    values = c("carrot", "pepper")
+  )
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+  path = vegetable_path,
+  values = c("0" = "carrot", "1" = "pepper")
+)
+```
+
+# User-defined scale function
+
+Define scale_image_vegetable()
+
+```{r}
+## Test 4: user-defined scale function
+
+scale_image_vegetable <- function(...,
+                                  values = NULL,
+                                  guide = guide_image(),
+                                  limits = NULL,
+                                  na.value = NA_character_) {
+  scale_image_from_path(
+    path = vegetable_path,
+    values = values,
+    guide = guide,
+    limits = limits,
+    na.value = na.value,
+    ...
+  )
+}
+```
+
+```{r}
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_vegetable()
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_vegetable(values = c(2, 1))
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_vegetable(
+    values = c("0" = "carrot", "1" = "pepper")
+  )
+
+vegetable_sales <- data.frame(
+  vegetable = factor(
+    c("avocado", "carrot", "pepper", "eggplant", "ginger", "lemon"),
+    levels = c("avocado", "carrot", "pepper", "eggplant", "ginger", "lemon")
+  ),
+  price = c(3.5, 1.2, 2.0, 2.8, 1.5, 0.8),
+  weekly_sales = c(42, 75, 58, 36, 28, 64)
+)
+
+ggplot(vegetable_sales, aes(price, weekly_sales)) +
+  geom_image(aes(image = vegetable), size = 0.09) +
+  scale_image_vegetable(
+    values = c(
+      "avocado" = "avocado",
+      "carrot" = "carrot",
+      "pepper" = "pepper",
+      "eggplant" = "eggplant",
+      "ginger" = "ginger",
+      "lemon" = "lemon"
+    )
+  ) +
+  labs(
+    x = "Price per item ($)",
+    y = "Weekly sales",
+    image = "Vegetable"
+  ) +
+  theme_minimal()
+```
+
+
+## raster object is supported
+```{r}
+carrot_path <- file.path(vegetable_path, "carrot.png")
+pepper_path <- file.path(vegetable_path, "pepper.png")
+
+carrot_img <- png::readPNG(carrot_path)
+pepper_img <- png::readPNG(pepper_path)
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = list(
+      "0" = carrot_img,
+      "1" = pepper_img
+    )
+  )
+
+r_logo_file <- tempfile(fileext = ".png")
+github_logo_file <- tempfile(fileext = ".png")
+
+download.file(
+  "https://www.r-project.org/logo/Rlogo.png",
+  r_logo_file,
+  mode = "wb"
+)
+
+download.file(
+  "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
+  github_logo_file,
+  mode = "wb"
+)
+
+r_logo_img <- png::readPNG(r_logo_file)
+github_logo_img <- png::readPNG(github_logo_file)
+
+ggplot(df, aes(disp, mpg)) +
+  geom_image(aes(image = am), size = 0.06) +
+  scale_image_manual(
+    values = list(
+      "0" = r_logo_img,
+      "1" = github_logo_img
+    )
+  )
+```
+
+Data matching example：
+```{r}
+transport <- data.frame(
+  mode = factor(
+    c("airplane", "train", "car", "bus", "bicycle"),
+    levels = c("airplane", "train", "car", "bus", "bicycle")
+  ),
+  travel_time = c(2, 4, 1.5, 2.5, 0.5),
+  cost = c(320, 120, 60, 30, 0)
+)
+
+ggplot(transport,
+       aes(travel_time, cost)) +
+  geom_image(aes(image = mode),
+             size = 0.10) +
+  scale_image_transport(
+    values = c(
+      "airplane",
+      "train",
+      "car",
+      "bus",
+      "bicycle"
+    )
+  ) +
+  labs(
+    x = "Travel time (hours)",
+    y = "Cost ($)",
+    image = "Transport mode"
+  ) +
+  theme_minimal()
+
+weather <- data.frame(
+  condition = factor(
+    c("sun", "cloudy", "rainy",
+      "thunder", "wind", "snowflake"),
+    levels = c(
+      "sun", "cloudy", "rainy",
+      "thunder", "wind", "snowflake"
+    )
+  ),
+  temperature = c(
+    28, 22, 18,
+    16, 20, -2
+  ),
+  humidity = c(
+    35, 55, 82,
+    90, 50, 75
+  )
+)
+
+transport_bar <- data.frame(
+  mode = factor(
+    c("airplane", "train", "car", "bus", "bicycle"),
+    levels = c("airplane", "train", "car", "bus", "bicycle")
+  ),
+  trips = c(35, 80, 120, 95, 55)
+)
+
+ggplot(transport_bar, aes(mode, trips, fill = mode)) +
+  geom_col(width = 0.7) +
+  scale_fill_brewer(
+    palette = "Set2",
+    guide = guide_image(
+      images = c(
+        "airplane" = icon_path("transport", "airplane.png"),
+        "train" = icon_path("transport", "train.png"),
+        "car" = icon_path("transport", "car.png"),
+        "bus" = icon_path("transport", "bus.png"),
+        "bicycle" = icon_path("transport", "bicycle.png")
+      )
+    )
+  ) +
+  labs(
+    x = "Transport mode",
+    y = "Number of trips",
+    fill = "Transport mode"
+  ) +
+  theme_minimal()
+
+ggplot(weather,
+       aes(temperature, humidity)) +
+  geom_image(aes(image = condition),
+             size = 0.10) +
+  scale_image_weather(
+    values = c(
+      "sun",
+      "cloudy",
+      "rainy",
+      "thunder",
+      "wind",
+      "snowflake"
+    )
+  ) +
+  labs(
+    x = "Temperature (°C)",
+    y = "Humidity (%)",
+    image = "Weather"
+  ) +
+  theme_minimal()
+```
+
+
+```{r}
+vegetable_sales <- data.frame(
+  vegetable = factor(
+    c("avocado", "carrot", "pepper", "eggplant", "ginger", "lemon"),
+    levels = c("avocado", "carrot", "pepper", "eggplant", "ginger", "lemon")
+  ),
+  sales = c(42, 75, 58, 36, 28, 64)
+)
+
+scale_image_vegetable <- function(...,
+                                  values = NULL,
+                                  guide = guide_image(),
+                                  limits = NULL,
+                                  na.value = NA_character_) {
+  scale_image_from_path(
+    path = icon_path("vegetable"),
+    values = values,
+    guide = guide,
+    limits = limits,
+    na.value = na.value,
+    ...
+  )
+}
+
+ggplot(vegetable_sales, aes(sales, vegetable)) +
+  geom_segment(aes(x = 0, xend = sales, yend = vegetable), linewidth = 0.6) +
+  geom_image(aes(image = vegetable), size = 0.08) +
+  scale_image_vegetable(
+    values = c(
+      "avocado" = "avocado",
+      "carrot" = "carrot",
+      "pepper" = "pepper",
+      "eggplant" = "eggplant",
+      "ginger" = "ginger",
+      "lemon" = "lemon"
+    )
+  ) +
+  labs(x = "Weekly sales", y = NULL, image = "Vegetable") +
+  theme_minimal()
+
+transport_schedule <- data.frame(
+  mode = factor(
+    c("bicycle", "bus", "train", "airplane"),
+    levels = c("bicycle", "bus", "train", "airplane")
+  ),
+  hour = c(8, 10, 14, 18),
+  stage = factor(c("Home", "City", "Station", "Airport"),
+                 levels = c("Home", "City", "Station", "Airport"))
+)
+
+ggplot(transport_schedule, aes(hour, stage)) +
+  geom_line(aes(group = 1), linewidth = 0.5) +
+  geom_image(aes(image = mode), size = 0.09) +
+  scale_image_transport(
+    values = c("bicycle", "bus", "train", "airplane")
+  ) +
+  labs(x = "Time of day", y = "Travel stage", image = "Transport mode") +
+  theme_minimal()
+
+forecast <- data.frame(
+  day = factor(c("Mon", "Tue", "Wed", "Thu", "Fri"),
+               levels = c("Mon", "Tue", "Wed", "Thu", "Fri")),
+  condition = factor(c("sun", "cloudy", "rainy", "wind", "thunder"),
+                     levels = c("sun", "cloudy", "rainy", "wind", "thunder")),
+  temperature = c(25, 22, 18, 20, 16)
+)
+
+ggplot(forecast, aes(day, temperature)) +
+  geom_col(width = 0.55) +
+  geom_image(aes(image = condition, y = temperature + 2), size = 0.08) +
+  scale_image_weather(
+    values = c("sun", "cloudy", "rainy", "wind", "thunder")
+  ) +
+  labs(x = "Day", y = "Temperature (°C)", image = "Weather") +
+  theme_minimal()
+```
